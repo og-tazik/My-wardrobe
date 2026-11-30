@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Мой гардероб — бирка комплекта</title>
+  <path fill="#592323" d="M19 4h26l9 10v41a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5V14z"/>
+  <path fill="#F7F4F0" d="M18 23h28v5H18zm0 10h22v5H18zm0 10h16v5H18z"/>
+</svg>

@@ -15,6 +15,7 @@ import {FavoriteHeart} from './motion-ui';
 import {Badge} from '@/components/ui/badge';
 import {Alert} from '@/components/ui/alert';
 import {Shirt, PanelsTopLeft, Plus, X} from 'lucide-react';
+import wardrobeLogo from '../docs/branding/wardrobe-logo.svg';
 import './style.css';
 
 function AddDialog({onClose,onAdd,initialCategory='',hint='',returnFocus}) {
@@ -270,7 +271,7 @@ function App() {
   const pageLabel = `${range} из ${total}`;
   const hasDemo = state.items.some(isDemoItem);
   const guestFavorites = !profile && tab === 'outfits' && view === 'favorites';
-  return <><header><div className="brand"><strong>Мой гардероб</strong></div></header>
+  return <><header><img className="brand" src={wardrobeLogo} alt="Мой гардероб" width="354" height="64"/></header>
   <nav className="bottom-navigation" aria-label="Основная навигация"><div className="navigation-group"><Button variant="ghost" aria-current={tab==='outfits'?'page':undefined} onClick={() => setTab('outfits')}><PanelsTopLeft aria-hidden="true"/><span>Образы</span></Button><Button variant="ghost" aria-current={tab==='wardrobe'?'page':undefined} onClick={() => setTab('wardrobe')}><Shirt aria-hidden="true"/><span>Гардероб <Badge>{state.items.length}</Badge></span></Button></div></nav>
   <main>{error && <Alert className="error" variant="destructive" role="alert">{error}</Alert>}
     {status && <p className="muted profile-status" role="status">{status}</p>}

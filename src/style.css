@@ -57,7 +57,7 @@
   body { margin: 0; font-size: 16px; }
   #root { max-width: 1200px; min-height: 100dvh; margin: auto; background: var(--background); }
   header { padding: 24px var(--page-padding); border-bottom: 1px solid var(--border); }
-  .brand strong { display: block; font: 400 22px/1.2 var(--font-serif); }
+  .brand { display: block; width: 12.5rem; max-width: 100%; height: auto; }
   main { padding: 32px var(--page-padding) calc(88px + env(safe-area-inset-bottom, 0px)); }
   h1 { font: 400 28px/1.2 var(--font-serif); margin: 8px 0 12px; overflow-wrap: anywhere; }
   h2 { font-size: 18px; font-weight: 400; line-height: 1.4; margin: 0 0 12px; }
