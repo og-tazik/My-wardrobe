@@ -1,11 +1,12 @@
 export const categories = {top: 'Верх', bottom: 'Низ', shoes: 'Обувь'};
 export const colors = {'white':'Белый', 'black':'Чёрный', 'gray':'Серый', 'beige':'Бежевый', 'navy':'Тёмно-синий', 'blue':'Голубой', 'green':'Зелёный', 'red':'Красный', 'pink':'Розовый', 'yellow':'Жёлтый', 'brown':'Коричневый', 'purple':'Фиолетовый', 'orange':'Оранжевый'};
 export const neutral = new Set(['white', 'black', 'gray', 'beige', 'navy']);
+export const demoImageUrl = id => `${import.meta.env.BASE_URL}demo/${id}.svg`;
 const originalDemo = [
   ['t1','Белая футболка','top','white'], ['t2','Синий свитер','top','navy'], ['t3','Зелёная рубашка','top','green'],
   ['b1','Бежевые брюки','bottom','beige'], ['b2','Чёрные джинсы','bottom','black'], ['b3','Голубые джинсы','bottom','blue'],
   ['s1','Белые кеды','shoes','white'], ['s2','Чёрные ботинки','shoes','black'], ['s3','Серые кроссовки','shoes','gray']
-].map(([id,name,category,color]) => ({id,name,category,color,image:`/demo/${id}.svg`}));
+].map(([id,name,category,color]) => ({id,name,category,color,image:demoImageUrl(id)}));
 export const demoExpansion = [
   [
     "t4",
@@ -223,7 +224,7 @@ export const demoExpansion = [
     "shoes",
     "navy"
   ]
-].map(([id,name,category,color]) => ({id,name,category,color,image:`/demo/${id}.svg`}));
+].map(([id,name,category,color]) => ({id,name,category,color,image:demoImageUrl(id)}));
 export const demo = [...originalDemo, ...demoExpansion];
 const starterDemoIds = new Set(['t1', 't2', 't3', 'b1', 'b2', 'b3', 's3', 's6', 's9']);
 export const starterDemo = demo.filter(item => starterDemoIds.has(item.id));

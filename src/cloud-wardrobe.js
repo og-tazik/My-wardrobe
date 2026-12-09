@@ -1,4 +1,5 @@
 import {supabase} from './supabase';
+import {demoImageUrl} from './wardrobe';
 
 const bucket = () => supabase.storage.from('wardrobe-photos');
 
@@ -15,7 +16,7 @@ function wardrobeFrom(data) {
       name: row.name,
       category: row.category,
       color: row.color,
-      image: row.demo_id ? `/demo/${row.demo_id}.svg` : undefined,
+      image: row.demo_id ? demoImageUrl(row.demo_id) : undefined,
       photoPath: row.photo_path,
     })),
     favorites: data.favorites,
