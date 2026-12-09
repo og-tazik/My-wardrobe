@@ -210,7 +210,6 @@ function App() {
     setProfile(null);
     setState(guestWardrobe);
     setSelection(null);
-    setSourceId('');
     setAdding(false);
     setLogin(null);
     setLoading(false);
