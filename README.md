@@ -1,6 +1,6 @@
 # Мой гардероб
 
-Приложение на React + Vite с гостевым демонабором, входом по email и паролю и личным гардеробом в Supabase. [Архитектура](ARCHITECTURE.md) · [Согласованный план](docs/plans/SUPABASE_INTEGRATION_PLAN_2026-12-01.md)
+Приложение на React + Vite с гостевым демонабором, входом по email и паролю или через Google и личным гардеробом в Supabase. [Архитектура](ARCHITECTURE.md) · [Согласованный план](docs/plans/SUPABASE_INTEGRATION_PLAN_2026-12-01.md)
 
 ## Запуск
 
@@ -16,7 +16,7 @@ npm run dev -- --port 5173 --strictPort
 ## Настройка Supabase Dashboard
 
 1. В **SQL Editor → New query** вставьте и один раз выполните [миграцию гардероба](supabase/migrations/20261201000100_wardrobe.sql). Она создаёт таблицы, ограничения, RPC, политики доступа и закрытый bucket.
-2. В **Authentication → Sign In / Providers** включите Email. В **Authentication → Users → Add user** создайте учебные аккаунты с паролем и включите **Auto Confirm User**. Самостоятельная регистрация и сброс пароля пока не предусмотрены.
+2. В **Authentication → Sign In / Providers** включите Email. В **Authentication → Users → Add user** создайте учебные аккаунты с паролем и включите **Auto Confirm User**. Самостоятельная регистрация по email и сброс пароля пока не предусмотрены.
 3. Для физического удаления фото разверните [`wardrobe-photo-cleanup`](supabase/functions/wardrobe-photo-cleanup/index.ts) через **Edge Functions → Deploy a new function → Via Editor**. Добавьте случайный секрет `WARDROBE_CLEANUP_TOKEN` в **Edge Functions → Secrets**. Выключите проверку JWT для этой функции. Запрос авторизуется по этому секрету внутри функции. [Развёртывание через Dashboard](https://supabase.com/docs/guides/functions/quickstart-dashboard)
 4. В **Vault** создайте секрет `wardrobe_cleanup_token` с тем же значением. Включите **Cron** и расширение `pg_net`. Создайте в Cron задание типа **SQL Snippet** на каждые 5 минут (`*/5 * * * *`) с запросом ниже. Проверьте успешный запуск в истории Cron и ответ функции в её логах. [Планирование Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions)
 
@@ -30,6 +30,21 @@ npm run dev -- --port 5173 --strictPort
      )
    );
    ```
+
+## Настройка входа через Google
+
+1. В Supabase откройте **Authentication → Sign In / Providers → Google** и скопируйте **Callback URL (for OAuth)**. Для проекта из `.env.example` это `https://cwnwdtcylqithlatbesx.supabase.co/auth/v1/callback`. Используйте URL, показанный в Dashboard вашего проекта. [Инструкция Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+2. В Google Cloud откройте **Google Auth Platform**. В **Branding** укажите название «Мой гардероб», email поддержки и контактный email. В **Audience** выберите **External**, если входите с личного аккаунта Google. Для учебной проверки можно оставить **Testing** и добавить проверяющий аккаунт в **Test users**. В **Data Access** проверьте базовые разрешения `openid`, `userinfo.email` и `userinfo.profile`. [Настройка аудитории Google](https://support.google.com/cloud/answer/15549945)
+3. В **Clients → Create client** выберите **Web application**. Для локальной проверки добавьте `http://127.0.0.1:5173` в **Authorized JavaScript origins**. В **Authorized redirect URIs** вставьте callback Supabase из шага 1.
+4. В Supabase вернитесь в настройки провайдера **Google**. Введите **Client ID** и **Client Secret (for OAuth)** из Google Cloud, включите **Enable Sign in with Google** и сохраните. Client Secret хранится в настройках Supabase. В `.env.local` достаточно URL проекта и publishable key.
+5. В **Authentication → URL Configuration → Redirect URLs** добавьте `http://127.0.0.1:5173/` с завершающим слешем. Этот адрес приложение передаёт в `redirectTo`. Для учебного проекта, который используется только локально, его также можно указать как **Site URL**. Если у приложения уже есть развёрнутый адрес, оставьте его в **Site URL**. [Адреса возврата Supabase](https://supabase.com/docs/guides/auth/redirect-urls)
+
+### Проверка Google локально
+
+1. Запустите `npm run dev -- --port 5173 --strictPort` и откройте [http://127.0.0.1:5173/](http://127.0.0.1:5173/) в браузере. Для проверки собранной версии на том же адресе остановите dev-сервер и запустите `npm run preview -- --port 5173 --strictPort`.
+2. Выйдите из текущего аккаунта. Откройте «Войти», нажмите «Войти через Google» и выберите аккаунт в той же вкладке. После возврата должны открыться «Гардероб» и данные выбранного аккаунта, его почта должна появиться рядом с «Выйти».
+3. Чтобы проверить доступ к уже сохранённым вещам и избранному, выберите Google-аккаунт с тем же адресом, что у подтверждённого пользователя Supabase. Supabase связывает такие способы входа с одним UUID. Сверьте UUID и провайдеры в **Authentication → Users**. Другой адрес Google может создать отдельный профиль со стартовым набором, если в проекте разрешены новые пользователи. [Связывание аккаунтов Supabase](https://supabase.com/docs/guides/auth/auth-identity-linking)
+4. Обновите страницу и проверьте, что сеанс сохранился. Нажмите «Выйти» и убедитесь, что снова виден демогардероб. Войдите по email и паролю, затем выйдите и проверьте, что после отмены входа через Google можно открыть диалог снова.
 
 ## Ручная проверка
 

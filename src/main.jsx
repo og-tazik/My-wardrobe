@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {addCloudItem, loadWardrobe, removeCloudItem, setFavorite} from './cloud-wardrobe';
-import {supabase} from './supabase';
+import {supabase, takeGoogleCallback} from './supabase';
 import {WardrobePhoto} from './wardrobe-photo';
 import {withExpandedDemo} from './demo-state';
 import {AuthLogin} from './auth-login';
@@ -188,8 +188,8 @@ function App() {
         }
       }
       if (version !== sessionVersion.current) return;
-      setSelection(intent?.save && intent.selection && containsOutfit(wardrobe, intent.save)
-        ? continueSelection(intent.selection, wardrobe.items, intent.save) : null);
+      setSelection(intent?.save && containsOutfit(wardrobe, intent.save)
+        ? continueSelection(intent.selection ?? {order: []}, wardrobe.items, intent.save) : null);
       setState(wardrobe);
       setStatus(message);
       setError(issue);
@@ -224,21 +224,37 @@ function App() {
     const {data: {subscription}} = supabase.auth.onAuthStateChange(event => {
       if (event === 'SIGNED_OUT') clearSession();
     });
-    supabase.auth.getSession().then(({data, error: issue}) => {
-      if (version !== sessionVersion.current) return;
-      if (issue) throw issue;
-      const user = data.session?.user;
-      if (user) {
-        setProfile(user);
-        initialize(user);
-      } else {
+    async function restoreSession() {
+      let callback;
+      try {
+        callback = takeGoogleCallback();
+        if (callback && !callback.code) throw new Error('Missing Google login code');
+        const {data, error: issue} = callback
+          ? await supabase.auth.exchangeCodeForSession(callback.code)
+          : await supabase.auth.getSession();
+        if (version !== sessionVersion.current) return;
+        if (issue) throw issue;
+        const user = data.session?.user;
+        if (user) {
+          if (callback) {
+            loginIntent.current = callback.intent ?? {};
+            setTab(callback.intent?.save ? 'outfits' : 'wardrobe');
+          }
+          setProfile(user);
+          initialize(user);
+          return;
+        }
+        if (callback) throw new Error('Missing Google login session');
         setLoading(false);
+      } catch {
+        if (version !== sessionVersion.current) return;
+        setLoading(false);
+        setError(callback
+          ? 'Не удалось войти через Google. Попробуйте войти снова.'
+          : 'Не удалось восстановить сеанс. Войдите снова.');
       }
-    }).catch(() => {
-      if (version !== sessionVersion.current) return;
-      setLoading(false);
-      setError('Не удалось восстановить сеанс. Войдите снова.');
-    });
+    }
+    restoreSession();
     return () => {
       sessionVersion.current++;
       subscription.unsubscribe();
@@ -359,7 +375,7 @@ function App() {
       </div>}
     </footer>
   </main>
-  {login && <AuthLogin onClose={() => setLogin(null)} onLogin={enter} onRestoreFocus={restoreProfileFocus}/>}
+  {login && <AuthLogin intent={login} onClose={() => setLogin(null)} onLogin={enter} onRestoreFocus={restoreProfileFocus}/>}
   <AnimatePresence>{adding && <AddDialog key="add-dialog" returnFocus={addTrigger.current} initialCategory={adding.category} hint={adding.hint} onClose={() => setAdding(false)} onAdd={addItem}/>}</AnimatePresence></>;
 }
 createRoot(document.getElementById('root')).render(<MotionConfig reducedMotion="user" transition={{type:"tween",ease:"easeOut"}}><App/></MotionConfig>);

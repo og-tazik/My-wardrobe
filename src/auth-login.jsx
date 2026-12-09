@@ -4,7 +4,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
 
-import {supabase} from './supabase';
+import {startGoogleLogin, supabase} from './supabase';
 
 export function ProfileDialog({title, description, busy, onClose, onRestoreFocus, children}) {
   return <Dialog open onOpenChange={open => {if (!open && !busy) onClose();}}>
@@ -20,11 +20,13 @@ export function ProfileDialog({title, description, busy, onClose, onRestoreFocus
   </Dialog>;
 }
 
-export function AuthLogin({onClose, onLogin, onRestoreFocus}) {
+export function AuthLogin({intent, onClose, onLogin, onRestoreFocus}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [googleError, setGoogleError] = useState('');
+  const [pending, setPending] = useState(null);
+  const busy = pending !== null;
   const emailInput = useRef(null);
   const passwordInput = useRef(null);
 
@@ -33,6 +35,7 @@ export function AuthLogin({onClose, onLogin, onRestoreFocus}) {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
+    setGoogleError('');
     if (!emailInput.current.validity.valid) {
       setError('Введите адрес электронной почты.');
       emailInput.current.focus();
@@ -48,7 +51,7 @@ export function AuthLogin({onClose, onLogin, onRestoreFocus}) {
       return;
     }
     setError('');
-    setBusy(true);
+    setPending('password');
     try {
       const {data, error: issue} = await supabase.auth.signInWithPassword({email: email.trim().toLowerCase(), password});
       if (issue || !data.session?.user) throw issue || new Error('Missing session');
@@ -56,12 +59,30 @@ export function AuthLogin({onClose, onLogin, onRestoreFocus}) {
       onLogin(data.session.user);
     } catch (issue) {
       setError(issue.status === 400 ? 'Неверная почта или пароль. Проверьте данные и попробуйте снова.' : 'Не удалось войти. Проверьте соединение и попробуйте снова.');
-      setBusy(false);
+      setPending(null);
       requestAnimationFrame(() => passwordInput.current?.focus());
     }
   }
 
-  return <ProfileDialog title="Вход по почте" busy={busy} onClose={onClose} onRestoreFocus={onRestoreFocus}>
+  async function signInWithGoogle() {
+    if (busy) return;
+    setError('');
+    if (!supabase) {
+      setGoogleError('Вход станет доступен после настройки Supabase.');
+      return;
+    }
+    setGoogleError('');
+    setPending('google');
+    try {
+      await startGoogleLogin(intent);
+    } catch {
+      setGoogleError('Не удалось открыть вход через Google. Попробуйте ещё раз.');
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return <ProfileDialog title="Вход" busy={busy} onClose={onClose} onRestoreFocus={onRestoreFocus}>
     <form noValidate onSubmit={submit} aria-busy={busy}>
       <div className="form-field">
         <Label htmlFor="auth-email">Почта</Label>
@@ -78,8 +99,12 @@ export function AuthLogin({onClose, onLogin, onRestoreFocus}) {
       {error && <p id="auth-login-error" className="field-error" role="alert">{error}</p>}
       <div className="actions">
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Отмена</Button>
-        <Button type="submit" className="primary" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</Button>
+        <Button type="submit" className="primary" disabled={busy}>{pending === 'password' ? 'Входим…' : 'Войти'}</Button>
       </div>
+      <Button type="button" variant="outline" className="google-login" disabled={busy} onClick={signInWithGoogle}>
+        {pending === 'google' ? 'Открываем Google…' : 'Войти через Google'}
+      </Button>
+      {googleError && <p className="field-error" role="alert">{googleError}</p>}
     </form>
   </ProfileDialog>;
 }
