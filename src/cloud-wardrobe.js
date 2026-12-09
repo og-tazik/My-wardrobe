@@ -1,6 +1,4 @@
 import {supabase} from './supabase';
-import {importItems} from './storage';
-import {isDemoItem} from './wardrobe';
 
 const bucket = () => supabase.storage.from('wardrobe-photos');
 
@@ -26,12 +24,6 @@ function wardrobeFrom(data) {
 
 export async function loadWardrobe() {
   return wardrobeFrom(await rpc('wardrobe_load'));
-}
-
-export async function completedImports(userId) {
-  const {data, error} = await supabase.from('wardrobe_imports').select('source_id').eq('user_id', userId);
-  if (error) throw error;
-  return new Set(data.map(record => record.source_id));
 }
 
 async function uploadPhotos(userId, items) {
@@ -74,14 +66,3 @@ export async function setFavorite([top, bottom, shoes], save) {
   }));
 }
 
-export async function importToCloud(userId, source) {
-  const {wardrobe} = source;
-  await uploadPhotos(userId, wardrobe.items.filter(item => !isDemoItem(item)));
-  const result = await rpc('wardrobe_import', {
-    p_source: source.id,
-    p_items: importItems(wardrobe),
-    p_favorites: wardrobe.favorites,
-    p_packs: wardrobe.demoPacks,
-  });
-  return {...result, wardrobe: wardrobeFrom(result.wardrobe)};
-}

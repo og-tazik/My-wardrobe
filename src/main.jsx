@@ -1,11 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {readLocalSources} from './storage';
-import {addCloudItem, completedImports, importToCloud, loadWardrobe, removeCloudItem, setFavorite} from './cloud-wardrobe';
+import {addCloudItem, loadWardrobe, removeCloudItem, setFavorite} from './cloud-wardrobe';
 import {supabase} from './supabase';
 import {WardrobePhoto} from './wardrobe-photo';
 import {withExpandedDemo} from './demo-state';
-import {AuthLogin, ProfileDialog} from './auth-login';
+import {AuthLogin} from './auth-login';
 import {categories, colors, isDemoItem, outfitKey, shuffledOutfits, resizePhoto} from './wardrobe';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -115,10 +114,7 @@ function App() {
   const [state,setState] = useState(guestWardrobe), [error,setError] = useState(''), [loading,setLoading] = useState(Boolean(supabase));
   const [tab,setTab] = useState('outfits'), [view,setView] = useState('suggested'), [filter,setFilter] = useState('all');
   const [selection,setSelection] = useState(null), [adding,setAdding] = useState(false), [busy,setBusy] = useState(false);
-  const [login,setLogin] = useState(null), [transfer,setTransfer] = useState(false);
-  const [sources,setSources] = useState([]), [sourceId,setSourceId] = useState('');
-  const [transferError,setTransferError] = useState('');
-  const [skippedOutfits,setSkippedOutfits] = useState([]);
+  const [login,setLogin] = useState(null);
   const [status,setStatus] = useState('');
   const saving = useRef(false);
   const sessionVersion = useRef(0);
@@ -199,11 +195,6 @@ function App() {
       setError(issue);
       if (intent?.add) setAdding(intent.add);
       loginIntent.current = null;
-      Promise.all([readLocalSources(user.email), completedImports(user.id)]).then(([local, completed]) => {
-        if (version === sessionVersion.current) setSources(local.filter(source => !completed.has(source.id)));
-      }).catch(() => {
-        if (version === sessionVersion.current) setStatus('Не удалось проверить гардероб в этом браузере. Обновите страницу, чтобы повторить.');
-      });
     } catch {
       if (version !== sessionVersion.current) return;
       setState(null);
@@ -219,10 +210,7 @@ function App() {
     setProfile(null);
     setState(guestWardrobe);
     setSelection(null);
-    setSources([]);
     setSourceId('');
-    setTransfer(false);
-    setSkippedOutfits([]);
     setAdding(false);
     setLogin(null);
     setLoading(false);
@@ -278,28 +266,6 @@ function App() {
     } finally {
       saving.current = false;
       setBusy(false);
-    }
-  }
-
-  async function transferWardrobe(event) {
-    event.preventDefault();
-    const source = sources.find(entry => entry.id === sourceId);
-    if (!source) return;
-    setTransferError('');
-    try {
-      let result;
-      const next = await commit(async () => {
-        result = await importToCloud(profile.id, source);
-        return result.wardrobe;
-      });
-      if (!next) return;
-      const names = new Map(source.wardrobe.items.map(item => [item.id, item.name]));
-      setSkippedOutfits(result.report.skipped.map(ids => ids.map(id => names.get(id) ?? id).join(' / ')));
-      setSources(current => current.filter(entry => entry.id !== sourceId));
-      setTransfer(false);
-      setStatus(result.repeated ? 'Этот гардероб уже перенесён.' : 'Гардероб из этого браузера перенесён.');
-    } catch {
-      setTransferError('Не удалось перенести гардероб. Проверьте подключение и попробуйте снова.');
     }
   }
 
@@ -362,19 +328,6 @@ function App() {
   <nav className="bottom-navigation" aria-label="Основная навигация"><div className="navigation-group"><Button variant="ghost" aria-current={tab==='outfits'?'page':undefined} onClick={() => setTab('outfits')}><PanelsTopLeft aria-hidden="true"/><span>Образы</span></Button><Button variant="ghost" aria-current={tab==='wardrobe'?'page':undefined} onClick={() => setTab('wardrobe')}><Shirt aria-hidden="true"/><span>Гардероб <Badge>{state.items.length}</Badge></span></Button></div></nav>
   <main>{error && <Alert className="error" variant="destructive" role="alert">{error}</Alert>}
     {status && <p className="muted profile-status" role="status">{status}</p>}
-    {skippedOutfits.length > 0 && <Alert role="status">
-      <p>Эти образы не перенесены, потому что в гардеробе нет всех нужных вещей.</p>
-      <ul>{skippedOutfits.map((outfit, index) => <li key={index}>{outfit}</li>)}</ul>
-    </Alert>}
-    {profile && sources.length > 0 && <aside className="demo-note">
-      <p>В этом браузере есть ранее сохранённый гардероб.</p>
-      <Button variant="outline" disabled={busy} onClick={event => {
-        profileTrigger.current = event.currentTarget;
-        setTransferError('');
-        setSourceId(sources.find(source => source.preferred)?.id ?? '');
-        setTransfer(true);
-      }}>Перенести гардероб</Button>
-    </aside>}
     {hasDemo && <aside className="demo-note"><p>{profile ? 'Это демовещи. Добавьте свои, чтобы подбирать образы.' : 'Попробуйте подбор с демовещами. Войдите, чтобы добавить свои вещи или сохранить образ.'}</p><Button variant="outline" disabled={busy} onClick={() => openAdd()}>Добавить вещь</Button></aside>}{tab==='outfits'?<>
     <div className="page-heading"><h1>Образы</h1></div>
     <div className="switcher" aria-label="Раздел образов"><Button variant="outline" aria-pressed={view==='suggested'} onClick={() => setView('suggested')}>Подбор</Button><Button variant="outline" aria-pressed={view==='favorites'} onClick={() => setView('favorites')}>Избранное <Badge>{state.favorites.length}</Badge></Button></div>
@@ -408,24 +361,6 @@ function App() {
     </footer>
   </main>
   {login && <AuthLogin onClose={() => setLogin(null)} onLogin={enter} onRestoreFocus={restoreProfileFocus}/>}
-  {transfer && <ProfileDialog title="Перенести гардероб"
-    description={`Выбранные вещи, фотографии и избранное будут перенесены в аккаунт ${profile.email}.`}
-    busy={busy} onClose={() => setTransfer(false)} onRestoreFocus={restoreProfileFocus}>
-    <form onSubmit={transferWardrobe}>
-      <div className="form-field">
-        <Label htmlFor="transfer-source">Гардероб из этого браузера</Label>
-        <NativeSelect id="transfer-source" value={sourceId} onChange={event => setSourceId(event.target.value)} required disabled={busy}>
-          <NativeSelectOption value="" disabled hidden>Выберите гардероб</NativeSelectOption>
-          {sources.map(source => <NativeSelectOption key={source.id} value={source.id}>{source.label} · вещей {source.wardrobe.items.length}</NativeSelectOption>)}
-        </NativeSelect>
-      </div>
-      {transferError && <p className="field-error" role="alert">{transferError}</p>}
-      <div className="actions">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => setTransfer(false)}>Позже</Button>
-        <Button type="submit" className="primary" disabled={busy || !sourceId}>{busy ? 'Переносим…' : 'Перенести'}</Button>
-      </div>
-    </form>
-  </ProfileDialog>}
   <AnimatePresence>{adding && <AddDialog key="add-dialog" returnFocus={addTrigger.current} initialCategory={adding.category} hint={adding.hint} onClose={() => setAdding(false)} onAdd={addItem}/>}</AnimatePresence></>;
 }
 createRoot(document.getElementById('root')).render(<MotionConfig reducedMotion="user" transition={{type:"tween",ease:"easeOut"}}><App/></MotionConfig>);
