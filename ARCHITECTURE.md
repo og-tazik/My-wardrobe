@@ -2,6 +2,10 @@
 
 React + Vite, JavaScript, shadcn/ui на Radix, Tailwind CSS и Motion. Гость использует локальные SVG и подбирает образы в браузере. Вошедший пользователь хранит вещи и избранное в Supabase Postgres, а личные JPEG — в закрытом Supabase Storage. [Согласованный план](docs/plans/SUPABASE_INTEGRATION_PLAN_2026-12-01.md)
 
+## Развёртывание
+
+GitHub Actions собирает статический фронтенд при пуше в `main`. Vite добавляет `/My-wardrobe/` к путям ресурсов, GitHub Pages обслуживает содержимое `dist`. Браузер обращается к Supabase напрямую для входа, загрузки и сохранения личных данных. Workflow передаёт Project URL и publishable key из переменных репозитория на этапе сборки. [Workflow](.github/workflows/deploy.yml) · [Настройка и проверка публикации](README.md#публикация-на-github-pages)
+
 ## Вход и состояние интерфейса
 
 В одном диалоге shadcn/ui на Radix доступны email и пароль через `signInWithPassword` и Google через `signInWithOAuth`. Учебные аккаунты с паролем создаются вручную в Supabase Dashboard с подтверждённой почтой. Supabase Auth автоматически связывает подходящие идентичности с совпадающим email. Сервер определяет владельца записей по UUID пользователя из сеанса, а интерфейс показывает его email. [Диалог входа](src/auth-login.jsx) · [Связывание аккаунтов Supabase](https://supabase.com/docs/guides/auth/auth-identity-linking)

@@ -2,6 +2,8 @@
 
 Приложение на React + Vite с гостевым демонабором, входом по email и паролю или через Google и личным гардеробом в Supabase. [Архитектура](ARCHITECTURE.md) · [Согласованный план](docs/plans/SUPABASE_INTEGRATION_PLAN_2026-12-01.md)
 
+**Открыть приложение** — [«Мой гардероб» на GitHub Pages](https://og-tazik.github.io/My-wardrobe/).
+
 ## Запуск
 
 Скопируйте `.env.example` в `.env.local` и заполните `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY`. Значения доступны в **Connect** проекта Supabase. Локальный файл исключён из Git.
@@ -12,6 +14,18 @@ npm run dev -- --port 5173 --strictPort
 ```
 
 Для собранной версии используйте `npm run build` и `npm run preview`.
+
+## Публикация на GitHub Pages
+
+В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. При пуше в `main` [workflow публикации](.github/workflows/deploy.yml) устанавливает зависимости через `npm ci`, собирает приложение с базовым путём `/My-wardrobe/` и публикует папку `dist`. GitHub Pages обслуживает собранный сайт независимо от локального Vite-сервера.
+
+Для подключения Supabase добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` в **Settings → Secrets and variables → Actions → Variables → Repository variables**. Возьмите Project URL и публичный ключ (`sb_publishable_…`) из Supabase. Vite включает эти значения в клиентскую сборку. Если переменные добавили после сборки, откройте последний запуск с актуальным `deploy.yml` и нажмите **Re-run all jobs**. [Запуски публикации](https://github.com/og-tazik/My-wardrobe/actions)
+
+### Итоги проверки 10 декабря 2026
+
+- Локальная сборка с `npm run build -- --base=/My-wardrobe/` прошла. В собранном HTML пути к JS, CSS и значку начинаются с `/My-wardrobe/assets/`.
+- На опубликованном сайте открылся гостевой режим с девятью демовещами. Кнопка «Собрать образы» показала первые три из 16 сочетаний. Диалог входа открылся с полями почты и пароля и кнопкой Google.
+- Вход по паролю, возврат из Google и загрузка личного гардероба на GitHub Pages ещё не проверены. Для Google клиент сейчас запрашивает возврат в корень домена. Для проверки на Pages нужно передать адрес с `/My-wardrobe/` в `redirectTo` и добавить полный URL сайта в **Authentication → URL Configuration → Redirect URLs** в Supabase. [Клиент Supabase](src/supabase.js)
 
 ## Настройка Supabase Dashboard
 
