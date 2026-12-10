@@ -64,7 +64,12 @@ function AddDialog({onClose,onAdd,initialCategory='',hint='',returnFocus}) {
     setBusy(true); setError('');
     itemId.current ??= crypto.randomUUID();
     try {await onAdd({id:itemId.current,name,category:form.get('category'),color:form.get('color'),image}); onClose();}
-    catch {setError('Не удалось сохранить вещь. Проверьте подключение и попробуйте снова.');setBusy(false);}
+    catch (cause) {
+      const quotaMessage = cause?.code === 'P0001' && cause?.message?.includes('WARDROBE_PHOTO_LIMIT')
+        ? 'В гардеробе может быть не больше 50 личных фото, одновременно загружаться могут не больше 3. Удалите фото или попробуйте позже.'
+        : 'Не удалось сохранить вещь. Проверьте подключение и попробуйте снова.';
+      setError(quotaMessage); setBusy(false);
+    }
   }
   return <Dialog open onOpenChange={open => {if(!open && !busy) onClose();}}>
     <DialogContent className="add-dialog" showCloseButton={false} aria-describedby={hint ? 'add-hint' : undefined}
