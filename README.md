@@ -15,6 +15,27 @@ npm run dev -- --port 5173 --strictPort
 
 Для запуска тестов используйте `npm test`. Для просмотра локальной сборки выполните `npm run build`, затем `npm run preview`.
 
+## Playwright smoke
+
+Smoke по умолчанию запускается на опубликованном сайте. Используйте отдельный подтверждённый аккаунт Supabase, в гардеробе которого уже есть низ и обувь, сочетающиеся с белым верхом. Тест создаёт одну вещь с уникальным именем и удаляет её вместе с сохранённым комплектом.
+
+Установите зависимости и тестовый Chromium один раз. Затем передайте `SMOKE_TEST_EMAIL` и `SMOKE_TEST_PASSWORD` через окружение терминала. Пример для `zsh` скрывает ввод пароля.
+
+```zsh
+npm ci
+npx playwright install chromium
+read -r 'SMOKE_TEST_EMAIL?Почта тестового аккаунта: '
+read -rs 'SMOKE_TEST_PASSWORD?Пароль: '
+printf '\n'
+export SMOKE_TEST_EMAIL SMOKE_TEST_PASSWORD
+npm run test:smoke
+unset SMOKE_TEST_EMAIL SMOKE_TEST_PASSWORD
+```
+
+Чтобы проверить локальный Vite с настроенным Supabase, запустите его в отдельном терминале, затем выполните `SMOKE_TEST_BASE_URL=http://127.0.0.1:5173/ npm run test:smoke` с теми же переменными. Команда `npm run test:smoke -- --headed` показывает тестовый браузер.
+
+Терминал выводит имена шагов. После прогона выполните `npx playwright show-report` и откройте сценарий → **Test Steps**. При сбое раскройте отмеченный шаг, чтобы увидеть проверку и строку теста. Трассировка, скриншоты и видео отключены, чтобы данные аккаунта не попадали в артефакты.
+
 ## Публикация на GitHub Pages
 
 В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. В **Settings → Environments → github-pages → Deployment branches and tags** проверьте, что окружение разрешает публикацию из `main`.
