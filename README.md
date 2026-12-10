@@ -13,13 +13,17 @@ npm install
 npm run dev -- --port 5173 --strictPort
 ```
 
-Для собранной версии используйте `npm run build` и `npm run preview`.
+Для запуска тестов используйте `npm test`. Для просмотра локальной сборки выполните `npm run build`, затем `npm run preview`.
 
 ## Публикация на GitHub Pages
 
-В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. При пуше в `main` [workflow публикации](.github/workflows/deploy.yml) устанавливает зависимости через `npm ci`, собирает приложение с базовым путём `/My-wardrobe/` и публикует папку `dist`. GitHub Pages обслуживает собранный сайт независимо от локального Vite-сервера.
+В **Settings → Pages → Build and deployment → Source** выберите **GitHub Actions**. В **Settings → Environments → github-pages → Deployment branches and tags** проверьте, что окружение разрешает публикацию из `main`.
 
-Для подключения Supabase добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` в **Settings → Secrets and variables → Actions → Variables → Repository variables**. Возьмите Project URL и публичный ключ (`sb_publishable_…`) из Supabase. Vite включает эти значения в клиентскую сборку. Если переменные добавили после сборки, откройте последний запуск с актуальным `deploy.yml` и нажмите **Re-run all jobs**. [Запуски публикации](https://github.com/og-tazik/My-wardrobe/actions)
+Для подключения Supabase добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` в **Settings → Secrets and variables → Actions → Variables → Repository variables**. Возьмите Project URL и публичный ключ (`sb_publishable_…`) из Supabase. Vite включает эти значения в клиентскую сборку для `main`. Если переменные добавили после сборки, откройте последний запуск для `main` с актуальным `deploy.yml` и нажмите **Re-run all jobs**.
+
+- Для pull request в `main` откройте **Checks → Test and build**. Там видны `npm ci`, `npm test` и сборка с базовым путём `/My-wardrobe/`. [Workflow](.github/workflows/deploy.yml)
+- Для пуша в `main` откройте **Actions → CI and deploy to GitHub Pages → нужный запуск**. В **Test and build** видны установка, тесты, сборка и загрузка папки `dist`. В **Summary → Artifacts** доступен `github-pages-<номер попытки>` до истечения срока хранения.
+- **Publish to GitHub Pages** запускается после успешной проверки пуша в `main` и публикует артефакт этого запуска. Ссылку на сайт можно открыть у задания публикации. [Запуски workflow](https://github.com/og-tazik/My-wardrobe/actions/workflows/deploy.yml) · [Опубликованный сайт](https://og-tazik.github.io/My-wardrobe/)
 
 ### Итоги проверки 10 декабря 2026
 
