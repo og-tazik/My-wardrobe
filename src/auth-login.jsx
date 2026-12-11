@@ -96,6 +96,7 @@ export function AuthLogin({intent, onClose, onLogin, onRestoreFocus}) {
           value={password} aria-describedby={error ? 'auth-login-error' : undefined}
           onChange={event => {setPassword(event.target.value); setError('');}}/>
       </div>
+      <p className="muted" id="auth-test-note">Вход по почте и паролю — только для тестирования администратором.</p>
       {error && <p id="auth-login-error" className="field-error" role="alert">{error}</p>}
       <div className="actions">
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Отмена</Button>
