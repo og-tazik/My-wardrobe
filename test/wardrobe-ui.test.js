@@ -191,6 +191,28 @@ test('форма сохраняет поля, предпросмотр и ID п�
   assert.equal(window.document.querySelector('main .item-card h3').textContent, 'Льняная рубашка');
 });
 
+test('ошибка серверной квоты показывает пользователю ограничения фото', async t => {
+  const image = 'data:image/jpeg;base64,/9j/2Q==';
+  const quotaError = Object.assign(new Error('WARDROBE_PHOTO_LIMIT: maximum reached'), {code: 'P0001'});
+  const save = t.mock.fn(async () => { throw quotaError; });
+
+  await mountWardrobe([], {save, resizePhoto: async () => image});
+  await click('Гардероб 0');
+  await click('Добавить вещь');
+  const form = window.document.querySelector('[role="dialog"] form');
+  form.elements.namedItem('name').value = 'Тестовая рубашка';
+  form.elements.namedItem('category').value = 'top';
+  form.elements.namedItem('color').value = 'white';
+  await choosePhoto(form, 'shirt.png');
+  await click('Добавить', form);
+
+  assert.match(form.querySelector('[role="alert"]')?.textContent ?? '', /не больше 50 личных фото/);
+  assert.match(form.querySelector('[role="alert"]')?.textContent ?? '', /не больше 3/);
+  assert.equal(form.isConnected, true);
+  assert.equal(button('Добавить', form).disabled, false);
+  assert.equal(save.mock.callCount(), 1);
+});
+
 function wardrobeWithOutfits(count) {
   return [
     ...Array.from({length: count}, (_, index) => ({id: `top-${index + 1}`, name: `Верх ${index + 1}`, category: 'top', color: 'white'})),
